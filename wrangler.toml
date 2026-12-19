@@ -14,3 +14,6 @@ STRAVA_CLIENT_ID = "309432"
 [[kv_namespaces]]
 binding = "DATA"
 id = "805f09b29d9448f18a7ea3a3e3fbe33a"
+
+[observability]
+enabled = true

@@ -10,18 +10,24 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname;
     try {
-      if (p === '/auth/login') return login(url, env);
-      if (p === '/auth/callback') return callback(url, env);
-      if (p === '/auth/logout') return logout(req, env);
-      if (p === '/webhook') return webhook(req, url, env, ctx);
+      if (p === '/auth/login') return await login(url, env);
+      if (p === '/auth/callback') return await callback(url, env);
+      if (p === '/auth/logout') return await logout(req, env);
+      if (p === '/webhook') return await webhook(req, url, env, ctx);
       if (p.startsWith('/api/')) {
         const athlete = await session(req, env);
         if (!athlete) return json({ error: 'signin' }, 401);
         return await apiRoute(req, url, env, athlete);
       }
-      return env.ASSETS.fetch(req);
+      return await env.ASSETS.fetch(req);
     } catch (e) {
-      return json({ error: e.message || 'Something went wrong' }, e.status || 500);
+      console.error(p, e && e.stack || e);
+      const msg = e && e.message || 'Something went wrong';
+      if (p.startsWith('/auth/')) {
+        const safe = msg.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+        return new Response(`<!DOCTYPE html><meta name="viewport" content="width=device-width"><title>Strava sign-in problem</title><body style="font:17px/1.5 system-ui;max-width:640px;margin:48px auto;padding:0 16px"><h1>Strava sign-in didn’t finish</h1><p>${safe}</p><p><a href="/">Back to the tracker</a></p>`, { status: e.status || 500, headers: { 'content-type': 'text/html; charset=utf-8' } });
+      }
+      return json({ error: msg }, e.status || 500);
     }
   },
 };
@@ -43,6 +49,9 @@ async function session(req, env) {
 
 // ---------- Strava sign-in ----------
 async function login(url, env) {
+  if (!env.DATA) throw fail('The DATA storage isn’t connected to this Worker. Check the KV namespace id in wrangler.toml.', 500);
+  if (!env.STRAVA_CLIENT_ID || /REPLACE/.test(env.STRAVA_CLIENT_ID)) throw fail('STRAVA_CLIENT_ID isn’t set.', 500);
+  if (!env.STRAVA_CLIENT_SECRET) throw fail('The STRAVA_CLIENT_SECRET secret is missing in Cloudflare (Settings → Variables and Secrets).', 500);
   const state = rand();
   await env.DATA.put('state:' + state, '1', { expirationTtl: 600 });
   const q = new URLSearchParams({
@@ -96,7 +105,10 @@ async function tokenRequest(env, params) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ client_id: env.STRAVA_CLIENT_ID, client_secret: env.STRAVA_CLIENT_SECRET, ...params }),
   });
-  if (!r.ok) throw fail('Strava sign-in failed (' + r.status + ')', 502);
+  if (!r.ok) {
+    const detail = await r.text().catch(() => '');
+    throw fail('Strava refused the sign-in (' + r.status + '). Check that STRAVA_CLIENT_SECRET in Cloudflare matches the Client Secret on strava.com/settings/api. Strava said: ' + detail.slice(0, 300), 502);
+  }
   return r.json();
 }
 
