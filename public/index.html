@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 km in 2027</title>
+<meta name="claude:search" content="A personal year-long endurance challenge tracker that syncs activities from a connected account for running, swimming and cycling toward a 2,027 km goal. Paste activity links or import an activity export CSV, GPX or TCX file, and see total and per-sport distance, a cumulative chart against target pace, monthly bars, and pace and heart-rate trends. Dark asphalt look with orange, blue and yellow sport colours, like a triathlon training log or mileage challenge dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111315;--bg2:#1a1d20;--bg3:#24282c;--line:#2f3439;--ink:#f4f2ee;--mute:#a3a7ab;--run:#ff5a1f;--ride:#ffc21a;--swim:#2fb8e6;--good:#7ee08a;--bad:#ff7a7a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.05;margin:0 0 6px;font-weight:700}
+h3{font-size:22px;margin:0;font-weight:700}
+p{margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+a{color:var(--ink)}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg3);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--mute)}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--bg3);font-weight:600;text-decoration:none;color:var(--ink)}
+a.btn.pri{background:var(--run);border-color:var(--run);color:#160800}a.btn.ghost{background:transparent}
+.hdr{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button:disabled{opacity:.6}
+button.pri{background:var(--run);border-color:var(--run);color:#160800}
+button.ghost{background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible,label.drop:focus-within{outline:3px solid var(--swim);outline-offset:2px}
+input,select{min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+/* top bar */
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:14px;border-bottom:1px solid var(--line)}
+.brand{font-family:"Barlow Condensed";font-weight:800;font-style:italic;font-size:24px;letter-spacing:.5px}
+.brand b{color:var(--run)}
+#sync{font-size:14px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.big{white-space:nowrap;font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:clamp(64px,9vw,128px);line-height:.9;letter-spacing:-1px}
+.big small{font-size:.32em;font-style:normal;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:6px}
+.prog{position:relative;height:22px;border-radius:999px;background:var(--bg3);margin:18px 0 8px;display:flex;overflow:visible}
+.prog span{height:100%}
+.prog span:first-child{border-radius:999px 0 0 999px}
+.prog i{position:absolute;top:-6px;bottom:-6px;width:3px;background:var(--ink);border-radius:2px}
+.prog i::after{content:attr(data-l);position:absolute;top:30px;transform:translateX(-50%);white-space:nowrap;font-size:13px;font-style:normal;color:var(--mute)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:34px}
+.facts div{border-top:1px solid var(--line);padding-top:8px}
+.facts .num{font-size:30px;font-weight:700;line-height:1.1;display:block}
+.chartbox{background:var(--bg2);border-radius:18px;padding:16px;display:flex;flex-direction:column;min-height:340px}
+.chartbox svg{flex:1;width:100%;min-height:260px;display:block}
+svg text{fill:var(--mute);font:13px Barlow,sans-serif}
+svg .lbl{font-weight:600;font-size:14px}
+/* banner */
+.banner{background:var(--bg3);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.banner[hidden]{display:none}
+/* add */
+.add{background:var(--bg2)}
+.addgrid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:860px){.addgrid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);font-size:16px;font-weight:600;background:var(--bg)}
+.seg input:checked+label{border-color:currentColor;background:var(--bg3)}
+.seg input:focus-visible+label{outline:3px solid var(--swim);outline-offset:2px}
+.seg svg{width:22px;height:22px}
+.linkinfo{font-size:14px;min-height:20px}
+.drop{display:grid;place-items:center;text-align:center;border:2px dashed var(--line);border-radius:16px;padding:22px;cursor:pointer;color:var(--ink);font-size:16px;min-height:150px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop.over{border-color:var(--swim)}
+.steps{margin:12px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+.steps li{margin:4px 0}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+/* sports */
+.sports{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px}
+@media(max-width:760px){.sports{grid-template-columns:minmax(0,1fr)}}
+.sport{background:var(--bg2);border-radius:18px;padding:18px;border-top:6px solid var(--c)}
+.sport .head{display:flex;align-items:center;gap:10px;color:var(--c)}
+.sport .head svg{width:30px;height:30px}
+.sport .km{font-family:"Barlow Condensed";font-style:italic;font-weight:800;font-size:56px;line-height:1;margin:10px 0 2px}
+.sport .km small{font-size:20px;font-style:normal;color:var(--mute);font-weight:600}
+.sport dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:15px}
+.sport dt{color:var(--mute)}.sport dd{margin:0;text-align:right;font-weight:600}
+/* months */
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:240px;align-items:end;margin-top:18px}
+.mcol{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.mstack{display:flex;flex-direction:column-reverse;border-radius:6px 6px 0 0;overflow:hidden}
+.mstack span{display:block}
+.mcol b{font-size:13px;font-weight:600;color:var(--ink);display:block;margin-bottom:4px}
+.mcol em{font-style:normal;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px;margin-top:2px}
+.mgoal{font-size:14px;color:var(--mute);margin-top:8px}
+@media(max-width:520px){.mcol b{font-size:11px;writing-mode:vertical-rl;transform:rotate(180deg);margin:0 auto 4px}}
+/* trends */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.trends{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.trends{grid-template-columns:minmax(0,1fr)}}
+.tcard{background:var(--bg2);border-radius:18px;padding:16px}
+.tcard svg{width:100%;height:240px;display:block;margin-top:8px}
+.insight{font-size:15px;margin-top:4px}
+.up{color:var(--good)}.down{color:var(--bad)}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:500;font-size:14px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+th.n{text-align:right}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+td .act{min-height:36px;padding:0 12px;font-size:14px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:12px 0}
+.tools input{max-width:280px}
+details{background:var(--bg2);border-radius:14px;padding:14px 16px;margin-top:16px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+textarea{width:100%;min-height:120px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px ui-monospace,monospace}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;display:flex;gap:10px;align-items:center;font-weight:600;box-shadow:0 8px 30px #0008;z-index:9;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+.toast button{background:var(--bg);color:var(--ink);border:0;min-height:36px}
+.empty{color:var(--mute);padding:28px 0;text-align:center}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.facts .num{font-size:24px}}
+@media(prefers-reduced-motion:no-preference){.prog span,.mstack span{transition:flex-basis .4s,height .4s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-run" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9c-.6 1.6 0 3 1.4 4.3 1.6 1.4 2 3.4 4 4.6 2.6 1.6 7 1.8 9.6.9 1.8-.6 1.6-2.4.2-3.3-2.2-1.4-4.6-2.2-5.6-5.2L12 5.6c-.3-.8-1.2-1-1.8-.4C9 6.4 6.4 7.6 4 9zm6.6-1.4h2.6m-1.8 2.4h2.6m-6.6 1.4c1.4 2.6 3 5 6.8 5.6"/></symbol>
+  <symbol id="i-ride" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h7l2.5 7.5M9 9l3.5 7.5L16 9M8 6h3m3.5-1H17l-1 4"/></g></symbol>
+  <symbol id="i-swim" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="7" r="2"/><path d="m4 12 5-3 3 3 3-2M2 17c2 0 2-1.5 4-1.5S8 17 10 17s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/></g></symbol>
+</svg>
+
+<header class="top band" style="padding-block:14px">
+  <div class="brand">2027 <b>/</b> 2027</div>
+  <div class="hdr"><span id="sync" class="mute small"></span><button id="syncBtn" hidden>Sync now</button><a id="connect" class="btn pri" href="/auth/login" hidden>Connect with Strava</a></div>
+</header>
+
+<main>
+<section class="band">
+  <div class="wrap">
+    <div class="banner" id="demoBar" hidden><span>You're looking at a sample year. Nothing here is saved.</span><button id="exitDemo">Exit sample</button></div>
+    <div class="banner" id="connectBar" hidden><span>Connect your Strava account and every run, ride and swim comes in by itself, with distance, pace and heart rate.</span><a class="btn pri" href="/auth/login">Connect with Strava</a></div>
+    <div class="banner" id="moveBar" hidden><span id="moveTxt"></span><button class="pri" id="moveBtn">Copy to my account</button></div>
+    <div class="hero">
+      <div>
+        <h1 id="headline">2,027 km of running, swimming and cycling in 2027</h1>
+        <p class="mute" id="subline" style="margin-top:10px">Every kilometre on foot, in the water and on the bike counts toward one total.</p>
+        <div class="big num" style="margin-top:22px"><span id="total">0</span><small>/ <span id="goalTxt">2,027</span> km</small></div>
+        <div class="prog" id="prog" aria-label="Progress toward goal"></div>
+        <div class="facts">
+          <div><span class="num" id="fPct">0%</span><span class="mute small">of the goal</span></div>
+          <div><span class="num" id="fPace">–</span><span class="mute small" id="fPaceL">vs target pace</span></div>
+          <div><span class="num" id="fNeed">5.6</span><span class="mute small">km a day to finish</span></div>
+        </div>
+      </div>
+      <div class="chartbox">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
+          <h3>Distance through the year</h3><span class="mute small" id="proj"></span>
+        </div>
+        <svg id="cum" role="img" aria-label="Cumulative distance by sport against target pace"></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band add" id="add">
+  <div class="wrap addgrid">
+    <div>
+      <h2 id="formTitle">Log an activity</h2>
+      <p class="mute small" style="margin-bottom:14px">Synced activities appear by themselves. To add one now, paste its Strava share link and the details are filled in for you. You can also type them in.</p>
+      <form id="form" autocomplete="off">
+        <label>Strava link
+          <input id="link" type="text" inputmode="url" placeholder="https://strava.app.link/… or strava.com/activities/…">
+        </label>
+        <div class="linkinfo mute" id="linkInfo"></div>
+        <div class="seg" role="radiogroup" aria-label="Sport">
+          <input type="radio" name="type" id="t-run" value="run" checked><label for="t-run" style="color:var(--run)"><svg><use href="#i-run"/></svg><span style="color:var(--ink)">Run</span></label>
+          <input type="radio" name="type" id="t-ride" value="ride"><label for="t-ride" style="color:var(--ride)"><svg><use href="#i-ride"/></svg><span style="color:var(--ink)">Ride</span></label>
+          <input type="radio" name="type" id="t-swim" value="swim"><label for="t-swim" style="color:var(--swim)"><svg><use href="#i-swim"/></svg><span style="color:var(--ink)">Swim</span></label>
+        </div>
+        <div class="row">
+          <label>Date<input id="date" type="date" required></label>
+          <label>Start time<input id="time" type="time"></label>
+          <label><span id="distL">Distance (km)</span><input id="dist" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="10.2"></label>
+          <label>Moving time<input id="dur" placeholder="h:mm:ss" inputmode="numeric" required></label>
+          <label>Avg heart rate<input id="hr" type="number" min="40" max="230" inputmode="numeric" placeholder="bpm"></label>
+          <label>Max heart rate<input id="mhr" type="number" min="40" max="240" inputmode="numeric" placeholder="bpm"></label>
+        </div>
+        <label>Name (optional)<input id="name" placeholder="Evening run"></label>
+        <div class="linkinfo" id="preview"></div>
+        <div class="btns"><button class="pri" type="submit" id="saveBtn">Add activity</button><button type="button" class="ghost" id="cancelEdit" hidden>Cancel edit</button></div>
+      </form>
+    </div>
+    <div>
+      <h2>Import many at once</h2>
+      <p class="mute small" style="margin-bottom:14px">Not needed once Strava is connected. For activities from elsewhere, drop a Strava export's <b>activities.csv</b>, or GPX and TCX files from your watch. Runs, rides and swims are picked out; duplicates are skipped.</p>
+      <label class="drop" id="drop">
+        <input type="file" id="file" multiple accept=".csv,.gpx,.tcx">
+        <span><b>Choose files</b> or drop them here<br><span class="mute small">activities.csv · .gpx · .tcx</span></span>
+      </label>
+      <div class="linkinfo" id="importMsg" style="margin-top:10px"></div>
+      <ol class="steps">
+        <li>On strava.com open Settings → My Account → Download or delete your account → Request your archive.</li>
+        <li>Strava emails a zip. Unzip it and drop <b>activities.csv</b> here.</li>
+        <li>Do it again any time: only new activities are added.</li>
+      </ol>
+      <div class="btns" style="margin-top:16px"><button id="demoBtn">Preview with a sample year</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Run, ride and swim</h2>
+    <p class="mute" id="splitLine">Each sport's share of the total so far.</p>
+    <div class="sports" id="sports"></div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2>Month by month</h2>
+    <p class="mute" id="monthLine"></p>
+    <div class="months" id="months"></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Pace and heart rate</h2>
+    <p class="mute">Each dot is one activity; the line is the average of the last five.</p>
+    <div class="tabs" id="tabs">
+      <button data-t="run" aria-pressed="true">Run</button>
+      <button data-t="ride" aria-pressed="false">Ride</button>
+      <button data-t="swim" aria-pressed="false">Swim</button>
+    </div>
+    <div class="trends">
+      <div class="tcard"><h3 id="paceT">Pace</h3><p class="insight mute" id="paceI"></p><svg id="paceC" role="img" aria-label="Pace trend"></svg></div>
+      <div class="tcard"><h3>Average heart rate</h3><p class="insight mute" id="hrI"></p><svg id="hrC" role="img" aria-label="Heart rate trend"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2>Activities</h2>
+    <div class="tools"><input id="q" type="search" placeholder="Search name or date" aria-label="Search activities"><span class="mute small" id="count"></span></div>
+    <div id="tableWrap"></div>
+    <details>
+      <summary>Settings and backup</summary>
+      <div class="row" style="margin-top:12px">
+        <label>Goal (km)<input id="goal" type="number" min="1" inputmode="numeric"></label>
+        <label>Challenge year<input id="year" type="number" min="2000" max="2100" inputmode="numeric"></label>
+      </div>
+      <p class="mute small" style="margin:12px 0 8px">Backup: copy every activity as text, or paste a backup to restore it.</p>
+      <textarea id="backup" aria-label="Backup text"></textarea>
+      <div class="btns" style="margin-top:10px"><button id="copyBk">Copy backup</button><button id="restoreBk">Restore from pasted text</button></div>
+      <p class="mute small" style="margin:16px 0 8px">Strava</p>
+      <div class="btns"><button id="autoBtn" hidden>Turn on auto-sync</button><button id="fullBtn" hidden>Re-sync the whole year</button><a id="logout" class="btn ghost" href="/auth/logout" hidden>Sign out</a></div>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:20px"><div class="wrap">Powered by Strava. Activity data comes from your own Strava account through the Strava API. Not made or endorsed by Strava.</div></footer>
+
+<div class="toast" id="toast" hidden role="status"><span id="toastTxt"></span><button id="undo" hidden>Undo</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const SP={run:{n:'Run',c:'#ff5a1f'},ride:{n:'Ride',c:'#ffc21a'},swim:{n:'Swim',c:'#2fb8e6'}};
+const ORDER=['swim','run','ride'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pad=n=>String(n).padStart(2,'0');
+const localDate=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr=()=>localDate(new Date());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysIn=y=>(y%4==0&&y%100!=0)||y%400==0?366:365;
+const doy=s=>{const d=parseD(s);return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)};
+const hms=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+const mmss=s=>{s=Math.round(s);return Math.floor(s/60)+':'+pad(s%60)};
+const parseDur=t=>{t=String(t).trim();if(!t)return 0;if(/^\d+(\.\d+)?$/.test(t))return Number(t)*60;const p=t.split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+// pace: run sec/km, ride km/h, swim sec/100m
+const pace=(a)=>a.type=='ride'?a.km/(a.sec/3600):a.type=='swim'?a.sec/(a.km*10):a.sec/a.km;
+const paceFmt=(t,v)=>t=='ride'?fmt(v,1)+' km/h':t=='swim'?mmss(v)+' /100m':mmss(v)+' /km';
+const paceUnit={run:'min/km',ride:'km/h',swim:'min/100m'};
+
+let acts=[], settings={goal:2027,year:2027}, demo=null, editId=null, trendT='run', q='', showAll=false;
+let lookAct=null;
+
+// ---------- storage: this device + your server ----------
+const LS='c2027.v1';
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s){acts=s.acts||[];settings={...settings,...(s.settings||{})}}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({acts,settings}))}catch(e){}};
+let signedIn=false,autoSync=false,lastSync=0,athleteName='',localOnly=[],chain=Promise.resolve();
+async function api(method,path,body){
+  const r=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  const j=await r.json().catch(()=>({}));
+  if(r.status==401){signedIn=false;showAuth();throw new Error('Connect Strava to save to your account')}
+  if(!r.ok)throw new Error(j.error||('Server error '+r.status));
+  return j;
+}
+function take(j){if(Array.isArray(j.acts)){acts=j.acts;saveLocal();if(!demo)render()}}
+function queue(fn){saveLocal();if(!signedIn)return;chain=chain.then(fn).then(take).catch(e=>{setSync(e.message,true);toast(e.message)})}
+const persistAct=(a,replaces)=>queue(()=>api('POST','/api/acts',{act:a,replaces}));
+const persistDel=id=>queue(()=>api('DELETE','/api/acts/'+encodeURIComponent(id)));
+const persistMany=list=>queue(()=>api('POST','/api/import',{acts:list}));
+function saveSettings(){saveLocal();if(signedIn)chain=chain.then(()=>api('PUT','/api/settings',settings)).catch(e=>toast(e.message))}
+function setSync(t,bad){const el=$('sync');el.textContent=t;el.style.color=bad?'var(--bad)':''}
+function ago(ms){const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
+function showAuth(){
+  $('connect').hidden=signedIn;$('syncBtn').hidden=!signedIn;$('connectBar').hidden=signedIn||!!demo;
+  $('autoBtn').hidden=!signedIn||autoSync;$('fullBtn').hidden=!signedIn;$('logout').hidden=!signedIn;
+  setSync(signedIn?(lastSync?'Synced '+ago(lastSync):'Connected to Strava')+(autoSync?' · auto-sync on':''):'Not connected · saved on this device');
+}
+async function doSync(full){
+  if(!signedIn)return;
+  $('syncBtn').disabled=true;setSync(full?'Re-reading your year from Strava…':'Syncing with Strava…');
+  try{const j=await api('POST','/api/sync',{full:!!full});lastSync=Date.now();take(j);toast(j.added?j.added+' new from Strava':'Up to date with Strava')}
+  catch(e){toast(e.message)}
+  $('syncBtn').disabled=false;showAuth();
+}
+async function boot(){
+  const qs=new URLSearchParams(location.search),flag=qs.get('strava');
+  if(flag)history.replaceState(null,'',location.pathname+location.hash);
+  try{
+    const j=await api('GET','/api/state');
+    signedIn=true;autoSync=!!j.autoSync;lastSync=j.lastSync||0;athleteName=j.athlete?.name||'';
+    if(j.settings)settings={goal:Number(j.settings.goal)||2027,year:Number(j.settings.year)||2027};
+    localOnly=acts.filter(a=>!j.acts.some(x=>x.id==a.id||(a.sid&&x.sid==a.sid)));
+    acts=j.acts;saveLocal();render();
+    if(localOnly.length&&!j.acts.length){$('moveTxt').textContent=localOnly.length+' activities are saved on this device but not in your account yet.';$('moveBar').hidden=false}
+    showAuth();
+    if(flag=='connected'||Date.now()-lastSync>10*6e4)doSync(flag=='connected');
+  }catch(e){showAuth();if(flag=='denied')toast('Strava access wasn’t allowed')}
+}
+$('moveBtn').onclick=()=>{$('moveBar').hidden=true;persistMany(localOnly);acts=acts.concat(localOnly);localOnly=[];render();toast('Copied to your account')};
+$('syncBtn').onclick=()=>doSync(false);
+$('fullBtn').onclick=()=>doSync(true);
+$('autoBtn').onclick=async()=>{try{await api('POST','/api/autosync');autoSync=true;showAuth();toast('Auto-sync on: new activities arrive by themselves')}catch(e){toast(e.message)}};
+setInterval(()=>{if(signedIn)showAuth()},60000);
+
+// ---------- toast / undo ----------
+let undoFn=null,tt;
+function toast(t,undo){$('toastTxt').textContent=t;undoFn=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000)}
+$('undo').onclick=()=>{undoFn&&undoFn();$('toast').hidden=true};
+
+// ---------- data helpers ----------
+const data=()=>demo||acts;
+const yearActs=()=>data().filter(a=>a.date&&a.date.startsWith(String(settings.year))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+function addMany(list){
+  const keyOf=a=>a.sid?'s'+a.sid:a.date+a.type+Number(a.km).toFixed(2);
+  const have=new Set(acts.map(keyOf));
+  const fresh=list.filter(a=>{const k=keyOf(a);if(have.has(k))return false;have.add(k);return true});
+  if(!fresh.length)return 0;
+  acts=acts.concat(fresh);
+  persistMany(fresh);
+  return fresh.length;
+}
+
+// ---------- link parsing ----------
+function readLink(s){
+  s=(s||'').trim();
+  const m=s.match(/https:\/\/[^\s]+/i);const url=m?m[0]:'';
+  const id=(url.match(/strava\.com\/activities\/(\d+)/i)||[])[1]||'';
+  const ok=/strava\.(app\.link|com)\//i.test(url);
+  return {url,id,ok};
+}
+$('link').addEventListener('input',()=>{
+  const L=readLink($('link').value);
+  $('linkInfo').textContent=!$('link').value.trim()?'':L.id?'Strava activity '+L.id+' — now add its numbers below.':L.ok?'Strava link saved with this activity. Open it to read off the distance and time.':'That doesn’t look like a Strava link, but it will be kept.';
+  if(L.url&&L.ok){$('linkInfo').innerHTML+=' <a href="'+esc(L.url)+'" target="_blank" rel="noopener">Open in Strava</a>'}
+  lookAct=null;clearTimeout(lookTimer);
+  if(signedIn&&L.ok)lookTimer=setTimeout(()=>lookup(L.url),350);
+});
+let lookTimer,lookFor='';
+async function lookup(u){
+  if(u==lookFor)return;lookFor=u;
+  $('linkInfo').textContent='Getting the details from Strava…';
+  try{
+    const {act}=await api('POST','/api/lookup',{url:u});
+    if(!$('link').value.includes(u))return;
+    lookAct=act;fillForm(act);
+    const dup=acts.some(x=>x.sid&&x.sid==act.sid&&x.id!=editId);
+    $('linkInfo').textContent='Filled in from Strava: '+act.name+(dup?'. It’s already logged; saving updates it.':'. Check it and press Add.');
+  }catch(e){lookFor='';$('linkInfo').textContent=e.message}
+}
+function fillForm(a){$('t-'+a.type).checked=true;$('date').value=a.date;$('time').value=a.time||'';$('dist').value=a.km;$('dur').value=hms(a.sec);$('hr').value=a.hr||'';$('mhr').value=a.mhr||'';$('name').value=a.name||'';updatePreview()}
+
+// ---------- form ----------
+const curType=()=>document.querySelector('input[name=type]:checked').value;
+function updatePreview(){
+  const t=curType(),km=Number($('dist').value),sec=parseDur($('dur').value);
+  $('distL').textContent=t=='swim'?'Distance (km, e.g. 1.5)':'Distance (km)';
+  $('preview').textContent=km>0&&sec>0?'Pace: '+paceFmt(t,pace({type:t,km,sec})):'';
+}
+['dist','dur'].forEach(i=>$(i).addEventListener('input',updatePreview));
+document.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener('change',updatePreview));
+function resetForm(){editId=null;lookAct=null;lookFor='';$('form').reset();$('date').value=todayStr();$('formTitle').textContent='Log an activity';$('saveBtn').textContent='Add activity';$('cancelEdit').hidden=true;$('linkInfo').textContent='';$('preview').textContent=''}
+$('cancelEdit').onclick=resetForm;
+$('form').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(demo){exitDemo()}
+  const L=readLink($('link').value);
+  const km=Number($('dist').value),sec=parseDur($('dur').value);
+  if(!(km>0)){$('dist').focus();return}
+  if(!(sec>0)){$('dur').focus();$('preview').textContent='Enter moving time like 52:30 or 1:05:00';return}
+  const t=curType();
+  const sid=lookAct?.sid||L.id||(editId&&acts.find(x=>x.id==editId)?.sid)||'';
+  const old=editId?acts.find(x=>x.id==editId):null;
+  const a={id:sid?'s'+sid:(editId||uid()),type:t,date:$('date').value||todayStr(),time:$('time').value||'',km:Math.round(km*1000)/1000,sec,hr:Number($('hr').value)||null,mhr:Number($('mhr').value)||null,elev:lookAct?.elev??old?.elev??null,name:$('name').value.trim()||(SP[t].n+' '+($('date').value||'')),link:lookAct?.link||L.url||'',sid,src:lookAct||old?.src=='strava'?'strava':'manual',created:old?.created||Date.now()};
+  const replaces=editId&&editId!=a.id?editId:undefined;
+  const existed=acts.some(x=>x.id==a.id||(sid&&x.sid==sid));
+  acts=acts.filter(x=>x.id!=a.id&&x.id!=editId&&!(sid&&x.sid==sid));acts.push(a);
+  persistAct(a,replaces);
+  toast(editId||existed?'Activity updated':SP[t].n+' of '+fmt(km,2)+' km added');
+  resetForm();render();
+});
+function edit(id){
+  const a=acts.find(x=>x.id==id);if(!a)return;
+  editId=id;
+  $('link').value=a.link||'';$('t-'+a.type).checked=true;$('date').value=a.date;$('time').value=a.time||'';$('dist').value=a.km;$('dur').value=hms(a.sec);$('hr').value=a.hr||'';$('mhr').value=a.mhr||'';$('name').value=a.name||'';
+  $('formTitle').textContent='Edit activity';$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;updatePreview();
+  $('add').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  $('dist').focus({preventScroll:true});
+}
+function del(id){
+  const a=acts.find(x=>x.id==id);if(!a)return;
+  acts=acts.filter(x=>x.id!=id);persistDel(id);render();
+  toast('Activity deleted',()=>{acts.push(a);persistAct(a);render()});
+}
+
+// ---------- import ----------
+function parseCSV(t){const rows=[];let r=[],f='',qq=false;for(let i=0;i<t.length;i++){const c=t[i];if(qq){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else qq=false}else f+=c}else if(c=='"')qq=true;else if(c==','){r.push(f);f=''}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=''}else if(c!='\r')f+=c}if(f||r.length){r.push(f);rows.push(r)}return rows}
+function mapType(s){s=String(s||'').toLowerCase();if(/swim/.test(s))return'swim';if(/ride|bik|cycl|velomobile|handcycle/.test(s))return'ride';if(/run/.test(s))return'run';return null}
+const num=s=>{s=String(s??'').trim();if(!s)return NaN;if(/^\d+,\d+$/.test(s))s=s.replace(',','.');return Number(s.replace(/,/g,''))};
+function importStravaCSV(text){
+  const rows=parseCSV(text);if(rows.length<2)return [];
+  const h=rows[0].map(x=>x.trim());
+  const ix=n=>h.indexOf(n),lx=n=>h.lastIndexOf(n);
+  const iId=ix('Activity ID'),iDate=ix('Activity Date'),iName=ix('Activity Name'),iType=ix('Activity Type'),iEl=ix('Elapsed Time'),iMov=ix('Moving Time'),iD1=ix('Distance'),iD2=lx('Distance'),iHr=ix('Average Heart Rate'),iMhr=ix('Max Heart Rate');
+  if(iDate<0||iType<0||iD1<0)throw new Error('This CSV doesn’t look like a Strava activities.csv.');
+  const out=[];
+  for(const r of rows.slice(1)){
+    if(r.length<3)continue;
+    const type=mapType(r[iType]);if(!type)continue;
+    const d=new Date(r[iDate]);if(isNaN(d))continue;
+    let km;
+    if(iD2>iD1&&!isNaN(num(r[iD2])))km=num(r[iD2])/1000;else{km=num(r[iD1]);if(type=='swim'&&km>30)km/=1000}
+    let sec=iMov>=0?num(r[iMov]):NaN;if(!(sec>0))sec=num(r[iEl]);
+    if(!(km>0)||!(sec>0))continue;
+    const sid=iId>=0?String(r[iId]).trim():'';
+    out.push({id:uid(),type,date:localDate(d),time:pad(d.getHours())+':'+pad(d.getMinutes()),km:Math.round(km*1000)/1000,sec:Math.round(sec),hr:Math.round(num(r[iHr]))||null,mhr:Math.round(num(r[iMhr]))||null,name:(r[iName]||'').trim()||SP[type].n,link:sid?'https://www.strava.com/activities/'+sid:'',sid,created:Date.now()});
+  }
+  return out;
+}
+function hav(a,b){const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function importTrack(text,fname){
+  const x=new DOMParser().parseFromString(text,'application/xml');
+  const byName=(el,n)=>[...el.getElementsByTagName('*')].filter(e=>e.localName==n);
+  let km=0,times=[],hrs=[],type=null,name='';
+  if(/\.tcx$/i.test(fname)){
+    const act=byName(x,'Activity')[0];type=mapType(act?.getAttribute('Sport'));
+    const tps=byName(x,'Trackpoint');let maxD=0;
+    tps.forEach(tp=>{const d=byName(tp,'DistanceMeters')[0];if(d)maxD=Math.max(maxD,Number(d.textContent)||0);const t=byName(tp,'Time')[0];if(t)times.push(new Date(t.textContent));const hv=byName(tp,'HeartRateBpm')[0];if(hv){const v=Number(hv.textContent.trim());if(v)hrs.push(v)}});
+    km=maxD/1000;
+    if(!km){const laps=byName(x,'Lap');laps.forEach(l=>{const d=[...l.children].find(c=>c.localName=='DistanceMeters');if(d)km+=Number(d.textContent)/1000})}
+  }else{
+    const trk=byName(x,'trk')[0];const tn=trk&&[...trk.children].find(c=>c.localName=='type');type=mapType(tn?.textContent);
+    const nm=trk&&[...trk.children].find(c=>c.localName=='name');name=nm?nm.textContent.trim():'';
+    let prev=null;
+    byName(x,'trkpt').forEach(p=>{const pt=[Number(p.getAttribute('lat')),Number(p.getAttribute('lon'))];if(prev)km+=hav(prev,pt);prev=pt;const t=byName(p,'time')[0];if(t)times.push(new Date(t.textContent));const hv=byName(p,'hr')[0];if(hv){const v=Number(hv.textContent);if(v)hrs.push(v)}});
+  }
+  times=times.filter(t=>!isNaN(t));
+  if(!km||times.length<2)return [];
+  if(!type)type=/swim/i.test(name)?'swim':/ride|bike|cycl/i.test(name)?'ride':curType();
+  const st=times[0],sec=(times[times.length-1]-st)/1000;
+  return [{id:uid(),type,date:localDate(st),time:pad(st.getHours())+':'+pad(st.getMinutes()),km:Math.round(km*1000)/1000,sec:Math.round(sec),hr:hrs.length?Math.round(hrs.reduce((a,b)=>a+b,0)/hrs.length):null,mhr:hrs.length?Math.max(...hrs):null,name:name||SP[type].n+' (file)',link:'',sid:'',created:Date.now()}];
+}
+async function handleFiles(files){
+  if(demo)exitDemo();
+  let found=[],errs=[];
+  for(const f of files){
+    try{const t=await f.text();found=found.concat(/\.csv$/i.test(f.name)?importStravaCSV(t):importTrack(t,f.name))}catch(e){errs.push(f.name+': '+(e.message||'couldn’t read'))}
+  }
+  const n=addMany(found);
+  const yr=found.filter(a=>a.date.startsWith(String(settings.year))).length;
+  $('importMsg').textContent=(found.length?`Found ${found.length} runs, rides and swims; added ${n} new${found.length-n?`, skipped ${found.length-n} already logged`:''}. ${yr} are in ${settings.year}.`:'No runs, rides or swims found in that file.')+(errs.length?' '+errs.join(' '):'');
+  render();
+}
+$('file').addEventListener('change',e=>{handleFiles([...e.target.files]);e.target.value=''});
+const dz=$('drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over')}));
+dz.addEventListener('drop',e=>handleFiles([...e.dataTransfer.files]));
+
+// ---------- demo ----------
+function makeDemo(){
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  const y=settings.year,out=[];
+  const end=new Date(y,5,30);
+  for(let d=new Date(y,0,1);d<=end;d.setDate(d.getDate()+1)){
+    const wd=d.getDay(),f=(d-new Date(y,0,1))/(864e5*196);
+    const add=(type,km,p,hr)=>out.push({id:uid(),type,date:localDate(d),time:'07:'+pad(Math.floor(rnd()*59)),km:Math.round(km*100)/100,sec:Math.round(type=='swim'?p*km*10:type=='ride'?km/p*3600:p*km),hr:Math.round(hr),mhr:Math.round(hr+15+rnd()*10),name:SP[type].n,link:'',sid:''});
+    if([1,3,6].includes(wd)&&rnd()>.15){const km=wd==6?10+rnd()*6+f*5:5+rnd()*3;add('run',km,345-f*25+rnd()*20,156-f*6+rnd()*6)}
+    if(wd==0&&rnd()>.12){const km=24+rnd()*20+f*15;add('ride',km,26+f*3+rnd()*2.5,140-f*4+rnd()*8)}
+    if([4,5].includes(wd)&&rnd()>.3){add('swim',1+rnd()*.8+f*.5,128-f*10+rnd()*8,135+rnd()*8)}
+  }
+  return out;
+}
+function exitDemo(){demo=null;$('demoBar').hidden=true;render();showAuth()}
+$('demoBtn').onclick=()=>{demo=makeDemo();$('demoBar').hidden=false;$('connectBar').hidden=true;render();window.scrollTo({top:0})};
+$('exitDemo').onclick=exitDemo;
+
+// ---------- settings / backup ----------
+$('goal').addEventListener('change',()=>{const v=Number($('goal').value);if(v>0){settings.goal=v;saveSettings();render()}});
+$('year').addEventListener('change',()=>{const v=Number($('year').value);if(v>=2000&&v<=2100){settings.year=v;saveSettings();render()}});
+$('copyBk').onclick=async()=>{const t=JSON.stringify({settings,acts});$('backup').value=t;try{await navigator.clipboard.writeText(t);toast('Backup copied')}catch(e){$('backup').select();toast('Select the text and copy it')}};
+$('restoreBk').onclick=()=>{try{const v=JSON.parse($('backup').value);const list=(v.acts||v).filter(a=>a&&SP[a.type]&&a.date&&a.km>0&&a.sec>0).map(a=>({...a,id:a.id||uid()}));const n=addMany(list);render();toast(n+' activities restored')}catch(e){toast('That text isn’t a backup from this page')}};
+
+// ---------- charts ----------
+function axisTicks(min,max,n=4){const span=max-min||1,step0=span/n,mag=10**Math.floor(Math.log10(step0)),step=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=step0);const out=[];for(let v=Math.ceil(min/step)*step;v<=max+1e-9;v+=step)out.push(+v.toFixed(6));return out}
+function monthAxis(x,H,b,days){let s='';for(let m=0;m<12;m++){const d=doy(settings.year+'-'+pad(m+1)+'-01');s+=`<line x1="${x(d)}" x2="${x(d)}" y1="${H-b}" y2="${H-b+5}" stroke="var(--line)"/>`;if(m%(x(days)<420?3:1)==0)s+=`<text x="${x(d)+3}" y="${H-4}">${MON[m]}</text>`}return s}
+function drawCum(){
+  const svg=$('cum'),W=svg.clientWidth||600,H=svg.clientHeight||300,m={l:44,r:14,t:14,b:24};
+  const ya=yearActs(),days=daysIn(settings.year),goal=settings.goal;
+  const daily={run:new Array(days).fill(0),ride:new Array(days).fill(0),swim:new Array(days).fill(0)};
+  ya.forEach(a=>{const d=doy(a.date);if(d>=0&&d<days)daily[a.type][d]+=a.km});
+  const last=ya.length?doy(ya[ya.length-1].date):-1;
+  const t=todayStr(),endDay=t.startsWith(String(settings.year))?Math.max(doy(t),last):last;
+  const tot=ya.reduce((s,a)=>s+a.km,0);
+  const ymax=Math.max(goal,tot)*1.04;
+  const x=d=>m.l+(W-m.l-m.r)*d/days,y=v=>H-m.b-(H-m.t-m.b)*v/ymax;
+  let g='';
+  axisTicks(0,ymax,4).forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`);
+  g+=monthAxis(x,H,m.b,days);
+  // stacked areas
+  if(endDay>=0){
+    const cum={run:0,ride:0,swim:0},lower=[],layers=ORDER.map(()=>[]);
+    for(let d=0;d<=endDay;d++){let acc=0;ORDER.forEach((k,i)=>{cum[k]+=daily[k][d];acc+=cum[k];layers[i].push(acc)})}
+    ORDER.forEach((k,i)=>{
+      const top=layers[i].map((v,d)=>`${x(d+1).toFixed(1)},${y(v).toFixed(1)}`);
+      const bot=(i?layers[i-1]:layers[i].map(()=>0)).map((v,d)=>`${x(d+1).toFixed(1)},${y(v).toFixed(1)}`).reverse();
+      g+=`<polygon points="${x(0)},${y(i?0:0)} ${top.join(' ')} ${bot.join(' ')} ${x(0)},${y(0)}" fill="${SP[k].c}" opacity=".92"/>`;
+      const v=layers[i][endDay],pv=i?layers[i-1][endDay]:0,band=y(pv)-y(v);
+      if(band>18&&x(endDay)>m.l+90)g+=`<text class="lbl" x="${x(endDay+1)-6}" y="${(y(v)+y(pv))/2+5}" text-anchor="end" style="fill:#111">${SP[k].n} ${fmt(cum[k])}</text>`;
+    });
+  }
+  g+=`<line x1="${x(0)}" y1="${y(0)}" x2="${x(days)}" y2="${y(goal)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 6"/>`;
+  g+=`<text class="lbl" x="${x(days)-4}" y="${y(goal)-8}" text-anchor="end" style="fill:var(--ink)">Goal ${fmt(goal)} km</text>`;
+  const tp=Math.min(days*.42,days),ty=y(goal*tp/days);
+  g+=`<text x="${x(tp)}" y="${ty-10}" text-anchor="middle" transform="rotate(${-Math.atan2(y(0)-y(goal),x(days)-x(0))*180/Math.PI} ${x(tp)} ${ty-10})">target pace</text>`;
+  if(!ya.length)g+=`<text x="${(m.l+W)/2}" y="${H/2+30}" text-anchor="middle" class="lbl">Your first activity of ${settings.year} starts the climb</text>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+function trendChart(svg,pts,{invert,yFmt,color,empty}){
+  const W=svg.clientWidth||500,H=svg.clientHeight||240,m={l:58,r:12,t:12,b:24},days=daysIn(settings.year);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(pts.length<1){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">${esc(empty)}</text>`;return}
+  const vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);const padv=(hi-lo)*.12||Math.max(1,hi*.05);lo-=padv;hi+=padv;
+  const x=d=>m.l+(W-m.l-m.r)*d/days,y=v=>invert?m.t+(H-m.t-m.b)*(v-lo)/(hi-lo):H-m.b-(H-m.t-m.b)*(v-lo)/(hi-lo);
+  let g='';
+  axisTicks(lo,hi,4).forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end">${esc(yFmt(v))}</text>`);
+  g+=monthAxis(x,H,m.b,days);
+  pts.forEach(p=>g+=`<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" fill="${color}" opacity=".45"><title>${esc(p[2])}</title></circle>`);
+  const roll=pts.map((p,i)=>{const w=pts.slice(Math.max(0,i-4),i+1);return [p[0],w.reduce((s,q)=>s+q[1],0)/w.length]});
+  if(roll.length>1)g+=`<polyline points="${roll.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  svg.innerHTML=g;
+}
+function compare(list,better){ // first 5 vs last 5
+  if(list.length<6)return null;const n=Math.min(5,Math.floor(list.length/2));
+  const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const a=avg(list.slice(0,n)),b=avg(list.slice(-n));return {a,b,diff:b-a,good:better=='lower'?b<a:b>a};
+}
+function drawTrends(){
+  const t=trendT,ya=yearActs().filter(a=>a.type==t);
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==t));
+  $('paceT').textContent=t=='ride'?'Average speed ('+paceUnit[t]+')':'Pace ('+paceUnit[t]+')';
+  const pp=ya.map(a=>[doy(a.date),pace(a),a.date+' · '+fmt(a.km,2)+' km · '+paceFmt(t,pace(a))]);
+  trendChart($('paceC'),pp,{invert:t!='ride',yFmt:v=>t=='ride'?fmt(v,1):mmss(v),color:SP[t].c,empty:'No '+SP[t].n.toLowerCase()+'s logged in '+settings.year+' yet'});
+  const hp=ya.filter(a=>a.hr).map(a=>[doy(a.date),a.hr,a.date+' · '+a.hr+' bpm · '+paceFmt(t,pace(a))]);
+  trendChart($('hrC'),hp,{invert:false,yFmt:v=>fmt(v),color:SP[t].c,empty:'No heart-rate data for '+SP[t].n.toLowerCase()+'s yet'});
+  const c=compare(pp.map(p=>p[1]),t=='ride'?'higher':'lower');
+  const pi=$('paceI');
+  if(c){const d=Math.abs(c.diff);pi.innerHTML=`<span class="${c.good?'up':'down'}">${c.good?'Faster':'Slower'} by ${esc(t=='ride'?fmt(d,1)+' km/h':mmss(d)+(t=='swim'?' /100m':' /km'))}</span> <span class="mute">— last five vs first five, now ${esc(paceFmt(t,c.b))}</span>`}
+  else pi.textContent=pp.length?'Average '+paceFmt(t,pp.reduce((s,p)=>s+p[1],0)/pp.length)+'. A trend shows after six activities.':'Log a few to see the trend.';
+  const ch=compare(hp.map(p=>p[1]),'lower');
+  const hi=$('hrI');
+  if(ch){hi.innerHTML=`<span class="${ch.good?'up':'down'}">${ch.good?'Down':'Up'} ${fmt(Math.abs(ch.diff))} bpm</span> <span class="mute">— last five vs first five, now ${fmt(ch.b)} bpm</span>`}
+  else hi.textContent=hp.length?'Average '+fmt(hp.reduce((s,p)=>s+p[1],0)/hp.length)+' bpm. A trend shows after six activities.':'Add average heart rate to see the trend.';
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){trendT=b.dataset.t;drawTrends()}});
+
+// ---------- render ----------
+function render(){
+  const ya=yearActs(),Y=settings.year,goal=settings.goal,days=daysIn(Y);
+  $('goal').value=goal;$('year').value=Y;
+  const tot=ya.reduce((s,a)=>s+a.km,0);
+  const by={run:0,ride:0,swim:0};ya.forEach(a=>by[a.type]+=a.km);
+  $('headline').textContent=`${fmt(goal)} km of running, swimming and cycling in ${Y}`;
+  $('goalTxt').textContent=fmt(goal);
+  $('total').textContent=fmt(tot,tot<100?1:0);
+  const t=todayStr(),ty=Number(t.slice(0,4));
+  const dayN=ty<Y?0:ty>Y?days:doy(t)+1;
+  const target=goal*dayN/days;
+  $('subline').textContent=ty<Y?`Starts 1 January ${Y} — ${fmt(Math.ceil((new Date(Y,0,1)-parseD(t))/864e5))} days to go. That’s ${fmt(goal/days,1)} km a day across the year.`:ty>Y?`The ${Y} challenge is complete.`:`Day ${dayN} of ${days}. The target line says ${fmt(target)} km by today.`;
+  // progress
+  $('prog').innerHTML=['run','ride','swim'].map(k=>`<span style="flex-basis:${Math.min(100,by[k]/goal*100)}%;background:${SP[k].c}" title="${SP[k].n} ${fmt(by[k],1)} km"></span>`).join('')+(dayN>0&&dayN<days?`<i style="left:${target/goal*100}%" data-l="target today"></i>`:'');
+  $('fPct').textContent=fmt(tot/goal*100,tot/goal<.1?1:0)+'%';
+  const diff=tot-target;
+  if(dayN>0){$('fPace').textContent=(diff>=0?'+':'−')+fmt(Math.abs(diff))+' km';$('fPace').className='num '+(diff>=0?'up':'down');$('fPaceL').textContent=diff>=0?'ahead of target':'behind target'}
+  else{$('fPace').textContent=fmt(goal/days*7,1);$('fPace').className='num';$('fPaceL').textContent='km a week needed'}
+  const left=Math.max(0,days-dayN);
+  $('fNeed').textContent=tot>=goal?'Done':fmt((goal-tot)/(left||1),1);
+  const rate=dayN?tot/dayN:0;
+  $('proj').textContent=dayN>6&&dayN<days&&tot?`On this rate: ${fmt(rate*days)} km by 31 Dec`:'';
+  // sports
+  const stat=k=>{const l=ya.filter(a=>a.type==k);const s=l.reduce((a,b)=>a+b.sec,0),km=by[k];const h=l.filter(a=>a.hr);return{n:l.length,km,sec:s,avgP:km&&s?pace({type:k,km,sec:s}):0,hr:h.length?h.reduce((a,b)=>a+b.hr,0)/h.length:0,long:l.reduce((m,a)=>Math.max(m,a.km),0)}};
+  $('sports').innerHTML=['run','ride','swim'].map(k=>{const s=stat(k);return `<article class="sport" style="--c:${SP[k].c}"><div class="head"><svg><use href="#i-${k}"/></svg><h3 style="color:var(--ink)">${SP[k].n}</h3><span class="mute small" style="margin-left:auto">${tot?fmt(s.km/tot*100):0}% of total</span></div><div class="km">${fmt(s.km,s.km<100?1:0)}<small> km</small></div><dl><dt>Activities</dt><dd>${s.n}</dd><dt>Time</dt><dd>${s.sec?hms(s.sec):'–'}</dd><dt>${k=='ride'?'Avg speed':'Avg pace'}</dt><dd>${s.avgP?esc(paceFmt(k,s.avgP)):'–'}</dd><dt>Avg heart rate</dt><dd>${s.hr?fmt(s.hr)+' bpm':'–'}</dd><dt>Longest</dt><dd>${s.long?fmt(s.long,s.long<10?2:1)+' km':'–'}</dd></dl></article>`}).join('');
+  $('splitLine').textContent=tot?`${ya.length} activities so far — ${['run','ride','swim'].filter(k=>by[k]).map(k=>SP[k].n.toLowerCase()+'s '+fmt(by[k])+' km').join(', ')}.`:'Each sport’s share of the total appears once you log something.';
+  // months
+  const mt=MON.map(()=>({run:0,ride:0,swim:0}));ya.forEach(a=>mt[Number(a.date.slice(5,7))-1][a.type]+=a.km);
+  const mtot=mt.map(o=>o.run+o.ride+o.swim),mGoal=goal/12,mmax=Math.max(mGoal,...mtot)*1.1;
+  $('months').innerHTML=mt.map((o,i)=>`<div class="mcol"><b>${mtot[i]?fmt(mtot[i]):''}</b><div class="mstack" style="height:${mtot[i]/mmax*85}%">${ORDER.map(k=>o[k]?`<span style="height:${o[k]/mtot[i]*100}%;background:${SP[k].c}" title="${SP[k].n} ${fmt(o[k],1)} km"></span>`:'').join('')}</div><em>${MON[i]}</em></div>`).join('');
+  const best=mtot.indexOf(Math.max(...mtot));
+  $('monthLine').textContent=tot?`Biggest month: ${MON[best]} with ${fmt(mtot[best])} km. Staying on target means about ${fmt(mGoal)} km a month.`:`Staying on target means about ${fmt(mGoal)} km a month.`;
+  // table
+  const qq=q.toLowerCase();
+  const rows=ya.slice().reverse().filter(a=>!qq||(a.name||'').toLowerCase().includes(qq)||a.date.includes(qq)||a.type.includes(qq));
+  $('count').textContent=rows.length+' of '+ya.length+' in '+Y;
+  $('tableWrap').innerHTML=rows.length?`<table class="stack"><thead><tr><th>Date</th><th>Activity</th><th class="n">Distance</th><th class="n">Time</th><th class="n">Pace</th><th class="n">Avg HR</th><th></th></tr></thead><tbody>${rows.slice(0,showAll?300:25).map(a=>{const u=safeUrl(a.link);return `<tr><td>${esc(parseD(a.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'}))}</td><td><span class="dot" style="background:${SP[a.type].c}"></span>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(a.name)}</a>`:esc(a.name)}</td><td class="n">${fmt(a.km,2)} km</td><td class="n">${hms(a.sec)}</td><td class="n">${esc(paceFmt(a.type,pace(a)))}</td><td class="n">${a.hr?esc(a.hr):''}</td><td class="n">${demo?'':`<button class="act" data-e="${esc(a.id)}">Edit</button> <button class="act ghost" data-d="${esc(a.id)}" aria-label="Delete">Delete</button>`}</td></tr>`}).join('')}</tbody></table>${!showAll&&rows.length>25?`<p style="margin-top:12px"><button id="more">Show all ${rows.length}</button></p>`:rows.length>300?'<p class="mute small">Showing the latest 300. Search to find older ones.</p>':''}`:`<p class="empty">${ya.length?'Nothing matches that search.':'No activities in '+Y+' yet. Paste a Strava link above, or import your activities.csv.'}</p>`;
+  drawCum();drawTrends();
+}
+$('tableWrap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='more'){showAll=true;render();return}if(b.dataset.e)edit(b.dataset.e);if(b.dataset.d)del(b.dataset.d)});
+$('q').addEventListener('input',()=>{q=$('q').value;render()});
+
+const ro=new ResizeObserver(()=>{drawCum();drawTrends()});
+ro.observe($('cum'));ro.observe($('paceC'));
+resetForm();render();showAuth();boot();
+}
+</script>
+</body>
+</html>

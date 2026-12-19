@@ -1,0 +1,16 @@
+name = "challenge-2027"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+# Your Strava app's Client ID (strava.com/settings/api). Not secret.
+STRAVA_CLIENT_ID = "REPLACE_WITH_CLIENT_ID"
+
+# Run `npx wrangler kv namespace create DATA` and paste the id it prints.
+[[kv_namespaces]]
+binding = "DATA"
+id = "REPLACE_WITH_KV_ID"
