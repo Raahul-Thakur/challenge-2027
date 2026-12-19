@@ -13,4 +13,4 @@ STRAVA_CLIENT_ID = "REPLACE_WITH_CLIENT_ID"
 # Run `npx wrangler kv namespace create DATA` and paste the id it prints.
 [[kv_namespaces]]
 binding = "DATA"
-id = "REPLACE_WITH_KV_ID"
+id = "805f09b29d9448f18a7ea3a3e3fbe33a"
