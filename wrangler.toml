@@ -8,7 +8,7 @@ binding = "ASSETS"
 
 [vars]
 # Your Strava app's Client ID (strava.com/settings/api). Not secret.
-STRAVA_CLIENT_ID = "REPLACE_WITH_CLIENT_ID"
+STRAVA_CLIENT_ID = "309432"
 
 # Run `npx wrangler kv namespace create DATA` and paste the id it prints.
 [[kv_namespaces]]
